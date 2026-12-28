@@ -34,11 +34,17 @@ class ResCompany(models.Model):
         "monthly Partner staffel. Earlier or undated contracts use the "
         "legacy flat Partner/Closer rate.",
     )
+    ea_commission_webhook_url = fields.Char(
+        string="EA Appointments Webhook URL",
+        default="https://automation.orgasmic.live/webhook/provision-appointments-self-hosted",
+        help="n8n webhook URL triggered by the EA Appointments button on a Commission Run.",
+    )
 
     def _register_hook(self):
         cr = self.env.cr
         _ensure_column(cr, "res_company", "cashflow_week_mail_auto", "BOOLEAN")
         _ensure_column(cr, "res_company", "commission_staffel_cutoff_date", "DATE")
+        _ensure_column(cr, "res_company", "ea_commission_webhook_url", "VARCHAR")
         cr.execute(
             """
             CREATE TABLE IF NOT EXISTS res_company_cashflow_week_mail_partner_rel (

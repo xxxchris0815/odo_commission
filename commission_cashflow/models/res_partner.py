@@ -69,7 +69,7 @@ class ResPartner(models.Model):
     )
     appointment_commission_rate = fields.Float(
         string="Appointment Commission Rate",
-        default=50.0,
+        default=0.0,
         help="Fixed commission per billable appointment (EUR).",
     )
     # Legacy, non-stored: old partner views may still request these names.
@@ -101,7 +101,7 @@ class ResPartner(models.Model):
             cr,
             "res_partner",
             "appointment_commission_rate",
-            "DOUBLE PRECISION DEFAULT 50.0",
+            "DOUBLE PRECISION DEFAULT 0.0",
         )
         return super()._register_hook()
 

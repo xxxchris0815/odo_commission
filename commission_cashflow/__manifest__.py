@@ -12,6 +12,7 @@
         "data/ir_cron_data.xml",
         "views/res_partner_views.xml",
         "views/account_move_views.xml",
+        "views/commission_run_views.xml",
         "wizards/commission_make_settle_views.xml",
         "wizards/cashflow_week_report_views.xml",
         "views/cashflow_week_mail_templates.xml",

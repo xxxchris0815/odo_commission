@@ -401,3 +401,98 @@ msgstr "Wöchentliche Cashflow-E-Mail an"
 #: model:ir.model.fields,field_description:commission_cashflow.field_res_company__cashflow_week_mail_product_ids
 msgid "Weekly cashflow product filter"
 msgstr "Produktfilter für wöchentliche Cashflow-E-Mail"
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_bank_statement_line__contract_date
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_move__contract_date
+msgid "Contract Date"
+msgstr "Vertragsabschluss"
+
+#. module: commission_cashflow
+#: model:ir.model,name:commission_cashflow.model_commission_run
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+msgid "Commission Run"
+msgstr "Provisionslauf"
+
+#. module: commission_cashflow
+#: model:ir.actions.act_window,name:commission_cashflow.action_commission_run
+#: model:ir.ui.menu,name:commission_cashflow.menu_commission_run
+msgid "Commission Runs"
+msgstr "Provisionsläufe"
+
+#. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+msgid "Calculate Commissions"
+msgstr "Provision berechnen"
+
+#. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+msgid "Preview (No Bills)"
+msgstr "Vorschau (ohne Belege)"
+
+#. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+msgid "Product Cashflow"
+msgstr "Produkt Cashflow"
+
+#. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+msgid "EA Appointments"
+msgstr "EA Termine"
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__name
+msgid "Description"
+msgstr "Beschreibung"
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__date_from
+msgid "Date From"
+msgstr "Datum von"
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__date_to
+msgid "Date To"
+msgstr "Datum bis"
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__analytic_account_ids
+msgid "Cost Centers"
+msgstr "Kostenstellen"
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__partner_id
+msgid "Contact"
+msgstr "Kontakt"
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__product_ids
+msgid "Products"
+msgstr "Produkte"
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__bill_ids
+msgid "Generated Bills"
+msgstr "Erzeugte Abrechnungen"
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__bill_count
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_list
+msgid "Bills"
+msgstr "Abrechnungen"
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_partner__ea_creator_id
+msgid "EasyAppointments Creator ID"
+msgstr "EasyAppointments Ersteller-ID"
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_partner__appointment_commission_rate
+msgid "Appointment Commission Rate"
+msgstr "Termin-Provisionssatz (€)"
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_company__ea_commission_webhook_url
+msgid "EA Appointments Webhook URL"
+msgstr "EA Termine Webhook-URL"

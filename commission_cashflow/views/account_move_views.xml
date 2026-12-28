@@ -41,4 +41,14 @@
             </field>
         </field>
     </record>
+    <record id="view_out_invoice_tree_contract_date" model="ir.ui.view">
+        <field name="name">account.out.invoice.list.contract.date</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_out_invoice_tree" />
+        <field name="arch" type="xml">
+            <field name="invoice_date_due" position="after">
+                <field name="contract_date" optional="show" />
+            </field>
+        </field>
+    </record>
 </odoo>
