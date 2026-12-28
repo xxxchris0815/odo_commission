@@ -6,6 +6,7 @@
         <field name="arch" type="xml">
             <field name="agent_id" position="after">
                 <field name="agent_role" required="1" />
+                <field name="share_percent" />
             </field>
             <xpath expr="//list" position="attributes">
                 <attribute name="decoration-muted">monthly_staffel</attribute>

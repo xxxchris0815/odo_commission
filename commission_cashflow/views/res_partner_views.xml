@@ -26,6 +26,8 @@
                         <field name="commission_id" />
                     </list>
                 </field>
+                <field name="ea_creator_id" />
+                <field name="appointment_commission_rate" />
             </xpath>
         </field>
     </record>

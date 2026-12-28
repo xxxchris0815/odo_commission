@@ -1,3 +1,5 @@
+from datetime import date
+
 from odoo import api, exceptions, fields, models
 from odoo.fields import Command
 
@@ -7,6 +9,27 @@ def _ensure_column(cr, table, column, definition):
     cr.execute(
         f'ALTER TABLE "{table}" ADD COLUMN IF NOT EXISTS "{column}" {definition}'
     )
+
+
+class AccountAnalyticPlan(models.Model):
+    _inherit = "account.analytic.plan"
+
+    commission_role = fields.Selection(
+        [
+            ("opener", "Opener"),
+            ("closer", "Closer"),
+            ("partner", "Partner"),
+        ],
+        string="Commission Role",
+        help="Maps this analytic plan to a commission role when syncing "
+        "invoice line agents from analytic distribution.",
+    )
+
+    def _register_hook(self):
+        _ensure_column(
+            self.env.cr, "account_analytic_plan", "commission_role", "VARCHAR"
+        )
+        return super()._register_hook()
 
 
 class CommissionLineMixin(models.AbstractModel):
@@ -28,6 +51,16 @@ class CommissionLineMixin(models.AbstractModel):
         ],
         string="Role",
     )
+    share_percent = fields.Float(
+        string="Share (%)",
+        default=100.0,
+        digits=(5, 2),
+        help="Percentage share of the invoice line subtotal eligible for this "
+        "agent (mirrors analytic distribution percentage).",
+    )
+
+    def _is_legacy_partner_line(self):
+        return False
 
     @api.depends("agent_id", "agent_role")
     def _compute_commission_id(self):
@@ -37,7 +70,8 @@ class CommissionLineMixin(models.AbstractModel):
             try:
                 if record.agent_id and record.agent_role:
                     commission = record.agent_id.get_commission_for_role(
-                        record.agent_role
+                        record.agent_role,
+                        legacy_partner=record._is_legacy_partner_line(),
                     )
             except Exception:
                 commission = self.env["commission"]
@@ -65,6 +99,13 @@ class AccountInvoiceLineAgent(models.Model):
         ],
         string="Role",
     )
+    share_percent = fields.Float(
+        string="Share (%)",
+        default=100.0,
+        digits=(5, 2),
+        help="Percentage share of the invoice line subtotal eligible for this "
+        "agent (mirrors analytic distribution percentage).",
+    )
 
     def _register_hook(self):
         _ensure_column(self.env.cr, "account_invoice_line_agent", "agent_role", "VARCHAR")
@@ -73,6 +114,12 @@ class AccountInvoiceLineAgent(models.Model):
             "account_invoice_line_agent",
             "cashflow_settled_amount",
             "NUMERIC",
+        )
+        _ensure_column(
+            self.env.cr,
+            "account_invoice_line_agent",
+            "share_percent",
+            "NUMERIC DEFAULT 100.0",
         )
         return super()._register_hook()
 
@@ -85,11 +132,28 @@ class AccountInvoiceLineAgent(models.Model):
     )
     monthly_staffel = fields.Boolean(
         compute="_compute_monthly_staffel",
-        help="Partner staffel uses monthly cashflow across all invoices, "
-        "not this invoice amount.",
+        help="Partner staffel uses monthly cashflow across all invoices "
+        "from the cutoff date onwards, not this single invoice amount.",
     )
 
-    @api.depends("agent_role", "commission_id", "commission_id.commission_type")
+    def _is_legacy_partner_line(self):
+        self.ensure_one()
+        return (
+            self.agent_role == "partner"
+            and bool(self.invoice_id)
+            and not self.invoice_id._is_partner_staffel_contract()
+        )
+
+    @api.depends("agent_id", "agent_role", "invoice_id.contract_date")
+    def _compute_commission_id(self):
+        return super()._compute_commission_id()
+
+    @api.depends(
+        "agent_role",
+        "commission_id",
+        "commission_id.commission_type",
+        "invoice_id.contract_date",
+    )
     def _compute_monthly_staffel(self):
         for rec in self:
             rec.monthly_staffel = rec._is_monthly_partner_staffel()
@@ -108,6 +172,7 @@ class AccountInvoiceLineAgent(models.Model):
         "settlement_line_ids.settled_amount",
         "invoice_id",
         "invoice_id.state",
+        "invoice_id.contract_date",
         "amount",
         "agent_role",
         "commission_id",
@@ -172,6 +237,8 @@ class AccountInvoiceLineAgent(models.Model):
                 nxt = self._next_free_role(used)
                 if nxt:
                     vals["agent_role"] = nxt
+            if "share_percent" not in vals or vals["share_percent"] is False:
+                vals["share_percent"] = 100.0
         return super().create(vals_list)
 
     @api.constrains("object_id", "agent_id", "agent_role")
@@ -204,9 +271,15 @@ class AccountInvoiceLineAgent(models.Model):
         self.ensure_one()
         return (
             self.agent_role == "partner"
-            and self.commission_id
+            and bool(self.commission_id)
             and self.commission_id.commission_type == "section"
+            and (not self.invoice_id or self.invoice_id._is_partner_staffel_contract())
         )
+
+    def _effective_share_factor(self):
+        self.ensure_one()
+        pct = 100.0 if self.share_percent is False or self.share_percent is None else self.share_percent
+        return pct / 100.0
 
     def _cashflow_already_settled(self):
         """Sum live settlement lines so deleted/cancelled docs do not linger."""
@@ -218,12 +291,7 @@ class AccountInvoiceLineAgent(models.Model):
         )
 
     def _get_cashflow_commission(self, payment_ratio):
-        """Return the commission amount proportional to the payment received.
-
-        :param payment_ratio: float between 0 and 1 representing the share
-            of the invoice that has been paid in the current period.
-        :return: commission amount for this payment slice.
-        """
+        """Return the commission amount proportional to the payment received."""
         self.ensure_one()
         if self._is_monthly_partner_staffel():
             return 0.0
@@ -237,15 +305,19 @@ class AccountInvoiceLineAgent(models.Model):
         "object_id.commission_free",
         "commission_id",
         "agent_role",
+        "share_percent",
+        "invoice_id.contract_date",
     )
     def _compute_amount(self):
         monthly = self.filtered(lambda line: line._is_monthly_partner_staffel())
         others = self - monthly
         if others:
             super(AccountInvoiceLineAgent, others)._compute_amount()
+            for line in others:
+                factor = line._effective_share_factor()
+                if abs(factor - 1.0) > 1e-6:
+                    line.amount = line.currency_id.round(line.amount * factor)
         for line in monthly:
-            # Staffel is applied to monthly cashflow at settlement, not
-            # to this single invoice line (which would often be 0).
             line.amount = 0.0
 
     def _skip_settlement(self):
@@ -261,9 +333,10 @@ class AccountMove(models.Model):
 
     contract_date = fields.Date(
         string="Contract Date",
-        help="Date the deal was closed. Weekly closings and order volume "
-        "use this date. Cashflow uses the payment date. If empty, the "
-        "invoice date is used.",
+        help="Date the deal was closed (Vertragsabschluss). Partner staffel "
+        "applies only when Contract Date is on or after the company cutoff "
+        "date (default 2026-03-01); earlier or empty dates use the legacy "
+        "flat Partner rate.",
         copy=False,
     )
 
@@ -275,29 +348,69 @@ class AccountMove(models.Model):
         self.ensure_one()
         return self.contract_date or self.invoice_date
 
-    def _get_cashflow_in_period(self, date_from, date_to):
-        """Sum of payment amounts reconciled on this invoice in the date range."""
+    def _is_partner_staffel_contract(self):
+        """True iff contract_date is explicitly set and >= company cutoff."""
         self.ensure_one()
-        total = 0.0
+        cutoff = self.company_id.commission_staffel_cutoff_date or date(2026, 3, 1)
+        return bool(self.contract_date and self.contract_date >= cutoff)
+
+    def _get_cashflow_partials_in_period(self, date_from, date_to):
+        """Return list of (partial, pay_date) for incoming payments in period.
+
+        Matches Cloud Server Action 879: counts posted incoming bank statement
+        lines (amount > 0) and inbound payments, excluding credit notes.
+        """
+        self.ensure_one()
+        result = []
+        seen = set()
         receivable = self.line_ids.filtered(
             lambda line: line.account_id.account_type == "asset_receivable"
         )
         for inv_line in receivable:
             partials = inv_line.matched_credit_ids | inv_line.matched_debit_ids
             for partial in partials:
+                if partial.id in seen:
+                    continue
+                seen.add(partial.id)
                 counterpart = (
                     partial.credit_move_id
                     if partial.debit_move_id == inv_line
                     else partial.debit_move_id
                 )
-                pay_date = (
-                    counterpart.payment_id.date
-                    if counterpart.payment_id
-                    else counterpart.date
-                )
+                c_move = counterpart.move_id
+                if c_move.move_type in ("out_refund", "in_refund"):
+                    continue
+                st_line = c_move.statement_line_id
+                if st_line:
+                    if st_line.state != "posted" or st_line.amount <= 0:
+                        continue
+                    pay_date = st_line.date
+                elif counterpart.payment_id:
+                    if (
+                        counterpart.payment_id.payment_type != "inbound"
+                        or c_move.state != "posted"
+                    ):
+                        continue
+                    pay_date = counterpart.payment_id.date
+                else:
+                    continue
                 if date_from and date_to and date_from <= pay_date <= date_to:
-                    total += partial.amount
-        return total
+                    result.append((partial, pay_date))
+        return result
+
+    def _get_cashflow_in_period(self, date_from, date_to):
+        """Sum of incoming payment amounts reconciled on this invoice in range."""
+        self.ensure_one()
+        return sum(
+            partial.amount
+            for partial, _dt in self._get_cashflow_partials_in_period(
+                date_from, date_to
+            )
+        )
+
+    def sync_agents_from_analytic(self):
+        """Sync invoice line agents from analytic_distribution (Cloud parity)."""
+        self.mapped("invoice_line_ids").sync_agents_from_analytic()
 
 
 class AccountMoveLine(models.Model):
@@ -308,6 +421,7 @@ class AccountMoveLine(models.Model):
         "agent_ids",
         "agent_ids.agent_id",
         "agent_ids.agent_role",
+        "agent_ids.share_percent",
     )
     def _compute_commission_status(self):
         role_labels = dict(
@@ -323,8 +437,10 @@ class AccountMoveLine(models.Model):
             for agent_line in line.agent_ids:
                 name = agent_line.agent_id.display_name or ""
                 role = role_labels.get(agent_line.agent_role) or agent_line.agent_role
+                pct = agent_line.share_percent
+                pct_str = f" {pct:g}%" if pct not in (False, None, 100.0) else ""
                 if name and role:
-                    parts.append(f"{name} ({role})")
+                    parts.append(f"{name} ({role}{pct_str})")
                 elif name:
                     parts.append(name)
             if parts:
@@ -336,17 +452,15 @@ class AccountMoveLine(models.Model):
 
     @api.depends("move_id.partner_id")
     def _compute_agent_ids(self):
-        """Never copy customer agents. Always assign agent_ids."""
+        """Never copy customer agents. Keep existing agent_ids on product lines."""
         for record in self:
             move_type = record.move_id.move_type if record.move_id else ""
             wipe = (
                 record.commission_free
-                or not record.product_id
+                or record.display_type != "product"
                 or not record.move_id
                 or (move_type or "")[:3] != "out"
             )
-            # Keep agents already on the line; empty stays empty.
-            # Always assign so Odoo 19 does not fail the compute.
             record.agent_ids = (
                 False if wipe else [Command.set(record.agent_ids.ids)]
             )
@@ -367,6 +481,63 @@ class AccountMoveLine(models.Model):
         if closer:
             vals["commission_id"] = closer.id
         return vals
+
+    def sync_agents_from_analytic(self):
+        """Create/update agent_ids from analytic_distribution on product lines."""
+        analytic_model = self.env["account.analytic.account"]
+        agent_line_model = self.env["account.invoice.line.agent"]
+        for line in self:
+            if (
+                line.display_type != "product"
+                or not line.move_id
+                or line.move_id.move_type not in ("out_invoice", "out_refund")
+                or not line.analytic_distribution
+            ):
+                continue
+            existing = {
+                (al.agent_id.id, al.agent_role): al for al in line.agent_ids
+            }
+            for acc_id_str, pct in line.analytic_distribution.items():
+                # Odoo 19 analytic_distribution keys can be comma-separated ids
+                for single_id_str in str(acc_id_str).split(","):
+                    single_id_str = single_id_str.strip()
+                    if not single_id_str.isdigit():
+                        continue
+                    aa = analytic_model.browse(int(single_id_str))
+                    if not aa.exists() or not aa.plan_id.commission_role:
+                        continue
+                    partner = aa.partner_id
+                    if not partner or not partner.agent:
+                        continue
+                    role = aa.plan_id.commission_role
+                    is_legacy = (
+                        role == "partner"
+                        and not line.move_id._is_partner_staffel_contract()
+                    )
+                    comm = partner.get_commission_for_role(
+                        role, legacy_partner=is_legacy
+                    )
+                    if not comm:
+                        continue
+                    key = (partner.id, role)
+                    if key in existing:
+                        existing[key].write(
+                            {
+                                "share_percent": float(pct),
+                                "commission_id": comm.id,
+                            }
+                        )
+                    else:
+                        al = agent_line_model.create(
+                            {
+                                "object_id": line.id,
+                                "agent_id": partner.id,
+                                "agent_role": role,
+                                "share_percent": float(pct),
+                                "commission_id": comm.id,
+                            }
+                        )
+                        existing[key] = al
 
 
 class AccountPayment(models.Model):

@@ -1,5 +1,7 @@
 from odoo import api, fields, models
 
+from .account_move import _ensure_column
+
 
 class CommissionAgentRole(models.Model):
     _name = "commission.agent.role"
@@ -61,6 +63,15 @@ class ResPartner(models.Model):
         "cashflow of all invoices where this agent is Partner, not from "
         "a single invoice.",
     )
+    ea_creator_id = fields.Integer(
+        string="EasyAppointments Creator ID",
+        help="Creator ID in EasyAppointments used for appointment commission billing.",
+    )
+    appointment_commission_rate = fields.Float(
+        string="Appointment Commission Rate",
+        default=50.0,
+        help="Fixed commission per billable appointment (EUR).",
+    )
     # Legacy, non-stored: old partner views may still request these names.
     # Must not be stored — a missing res_partner column breaks login and cron
     # because every request loads the current user partner.
@@ -83,8 +94,22 @@ class ResPartner(models.Model):
         help="Legacy field. Use Commission Roles instead.",
     )
 
-    def get_commission_for_role(self, role):
+    def _register_hook(self):
+        cr = self.env.cr
+        _ensure_column(cr, "res_partner", "ea_creator_id", "INTEGER")
+        _ensure_column(
+            cr,
+            "res_partner",
+            "appointment_commission_rate",
+            "DOUBLE PRECISION DEFAULT 50.0",
+        )
+        return super()._register_hook()
+
+    def get_commission_for_role(self, role, legacy_partner=False):
         self.ensure_one()
+        if role == "partner" and legacy_partner:
+            # Pre-cutoff Partner contracts use the flat Closing/Partner rate.
+            return self.get_commission_for_role("closer")
         try:
             role_line = self.commission_role_ids.filtered(lambda r: r.role == role)[:1]
         except Exception:

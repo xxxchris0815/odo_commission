@@ -1,3 +1,5 @@
+from datetime import date
+
 from odoo import fields, models
 
 from .account_move import _ensure_column
@@ -25,10 +27,18 @@ class ResCompany(models.Model):
         help="Every Monday, send the previous ISO week to the recipients. "
         "No mail is sent if this is off or if no recipient has an email.",
     )
+    commission_staffel_cutoff_date = fields.Date(
+        string="Partner Staffel Cutoff Date",
+        default=lambda self: date(2026, 3, 1),
+        help="Contracts with Contract Date on or after this date use the "
+        "monthly Partner staffel. Earlier or undated contracts use the "
+        "legacy flat Partner/Closer rate.",
+    )
 
     def _register_hook(self):
         cr = self.env.cr
         _ensure_column(cr, "res_company", "cashflow_week_mail_auto", "BOOLEAN")
+        _ensure_column(cr, "res_company", "commission_staffel_cutoff_date", "DATE")
         cr.execute(
             """
             CREATE TABLE IF NOT EXISTS res_company_cashflow_week_mail_partner_rel (

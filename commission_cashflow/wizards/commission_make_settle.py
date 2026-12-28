@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from dateutil.relativedelta import relativedelta
 
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class CommissionMakeSettle(models.TransientModel):
@@ -17,7 +17,6 @@ class CommissionMakeSettle(models.TransientModel):
         res = super()._get_period_start(agent, date_to)
         if res or not date_to:
             return res
-        # Agents without a settlement period still get a monthly window.
         return date(year=date_to.year, month=date_to.month, day=1)
 
     def _get_next_period_date(self, agent, current_date):
@@ -27,11 +26,7 @@ class CommissionMakeSettle(models.TransientModel):
         return current_date + relativedelta(months=1)
 
     def _get_cashflow_agent_lines(self, agent, date_to_agent):
-        """Return opener/closer lines with an unpaid cashflow remainder.
-
-        Do not use the stored `settled` flag: leftover values from earlier
-        test settlements hid Klara/Sabrina while Partner still ran.
-        """
+        """Return opener/closer/legacy-partner lines with unpaid cashflow."""
         date_limit = self.date_to or date_to_agent
         candidates = self.env["account.invoice.line.agent"].search(
             [
@@ -84,22 +79,174 @@ class CommissionMakeSettle(models.TransientModel):
             "settled_amount": cashflow_amount,
         }
 
-    def _calculate_partner_staffel(self, commission, volume):
-        """Apply section rates to the monthly cashflow volume.
-
-        Uses the bracket that contains the volume. If volume is above the
-        last cap, the last section's percentage applies to the full volume.
-        """
+    def _calculate_partner_staffel_rate(self, commission, volume):
+        """Return the section percentage rate for a monthly cashflow volume."""
         sections = commission.section_ids.sorted("amount_from")
         if not sections or volume <= 0:
             return 0.0
         for section in sections:
             if section.amount_from <= volume <= section.amount_to:
-                return volume * section.percent / 100.0
+                return section.percent
         last = sections[-1]
         if volume > last.amount_to:
-            return volume * last.percent / 100.0
+            return last.percent
         return 0.0
+
+    def _calculate_partner_staffel(self, commission, volume):
+        """Apply section rates to the monthly cashflow volume."""
+        rate = self._calculate_partner_staffel_rate(commission, volume)
+        return volume * rate / 100.0
+
+    @api.model
+    def compute_period_cashflow(self, date_from, date_to, agents=None):
+        """Compute exact Cloud-parity cashflow commissions for a date range.
+
+        Mirrors Cloud Server Action 879 without writing to the database:
+        - Considers posted incoming bank statement lines in [date_from, date_to]
+          reconciled against posted customer invoices/receipts (never cancelled).
+        - Step 1.5: Sums full reconciled payment amounts per Partner agent for
+          invoices with contract_date >= cutoff (partner staffel pot).
+        - Step 2: For each partial and product invoice line, computes
+          round(price_subtotal * (share_percent/100) * (partial.amount/amount_total) * (rate/100), 2).
+        """
+        agent_id_filter = set(agents.ids) if agents else None
+        bank_lines = self.env["account.bank.statement.line"].search(
+            [
+                ("date", ">=", date_from),
+                ("date", "<=", date_to),
+                ("amount", ">", 0),
+                ("state", "=", "posted"),
+            ],
+            order="date, id",
+        )
+
+        # Step 1.5: Partner staffel cashflow pot (only contracts >= cutoff)
+        partner_new_cashflow = {}
+        seen_pre = set()
+        for st_line in bank_lines:
+            move = st_line.move_id
+            if not move:
+                continue
+            rec_lines = move.line_ids.filtered(
+                lambda l: l.account_id.account_type
+                in ("asset_receivable", "liability_payable")
+            )
+            partials = rec_lines.mapped("matched_credit_ids") | rec_lines.mapped(
+                "matched_debit_ids"
+            )
+            for partial in partials:
+                if partial.id in seen_pre:
+                    continue
+                seen_pre.add(partial.id)
+                inv = (
+                    partial.debit_move_id.move_id
+                    if partial.credit_move_id.move_id == move
+                    else partial.credit_move_id.move_id
+                )
+                if (
+                    inv.state != "posted"
+                    or not inv.is_invoice(include_receipts=True)
+                    or inv.move_type not in ("out_invoice", "out_refund")
+                ):
+                    continue
+                if not inv._is_partner_staffel_contract():
+                    continue
+                involved = set()
+                for inv_line in inv.invoice_line_ids.filtered(
+                    lambda l: l.display_type == "product" and l.agent_ids
+                ):
+                    for al in inv_line.agent_ids:
+                        if al._is_monthly_partner_staffel():
+                            if agent_id_filter and al.agent_id.id not in agent_id_filter:
+                                continue
+                            involved.add(al.agent_id.id)
+                for p_id in involved:
+                    partner_new_cashflow[p_id] = (
+                        partner_new_cashflow.get(p_id, 0.0) + partial.amount
+                    )
+
+        # Step 2: Per-partial commission calculation
+        result = {}
+        seen_main = set()
+        for st_line in bank_lines:
+            move = st_line.move_id
+            if not move:
+                continue
+            rec_lines = move.line_ids.filtered(
+                lambda l: l.account_id.account_type
+                in ("asset_receivable", "liability_payable")
+            )
+            partials = rec_lines.mapped("matched_credit_ids") | rec_lines.mapped(
+                "matched_debit_ids"
+            )
+            for partial in partials:
+                if partial.id in seen_main:
+                    continue
+                seen_main.add(partial.id)
+                inv = (
+                    partial.debit_move_id.move_id
+                    if partial.credit_move_id.move_id == move
+                    else partial.credit_move_id.move_id
+                )
+                if (
+                    inv.state != "posted"
+                    or not inv.is_invoice(include_receipts=True)
+                    or inv.move_type not in ("out_invoice", "out_refund")
+                ):
+                    continue
+                ratio = (partial.amount / inv.amount_total) if inv.amount_total else 0.0
+                for inv_line in inv.invoice_line_ids.filtered(
+                    lambda l: l.display_type == "product" and l.agent_ids
+                ):
+                    for al in inv_line.agent_ids:
+                        if agent_id_filter and al.agent_id.id not in agent_id_filter:
+                            continue
+                        if al._is_monthly_partner_staffel():
+                            p_cf = partner_new_cashflow.get(al.agent_id.id, 0.0)
+                            rate = self._calculate_partner_staffel_rate(
+                                al.commission_id, p_cf
+                            )
+                            role_label = "partner_new"
+                        else:
+                            rate = al.commission_id.fix_qty if al.commission_id else 0.0
+                            role_label = (
+                                "partner_old"
+                                if al.agent_role == "partner"
+                                else (al.agent_role or "")
+                            )
+                        if rate <= 0 and al.agent_role != "partner":
+                            continue
+                        kst_anteil = inv_line.price_subtotal * al._effective_share_factor()
+                        amount = round(kst_anteil * ratio * (rate / 100.0), 2)
+                        entry = result.setdefault(
+                            al.agent_id.id,
+                            {
+                                "agent_id": al.agent_id.id,
+                                "agent_name": al.agent_id.name,
+                                "total": 0.0,
+                                "partner_new_cashflow": round(
+                                    partner_new_cashflow.get(al.agent_id.id, 0.0), 2
+                                ),
+                                "lines": [],
+                            },
+                        )
+                        entry["total"] = round(entry["total"] + amount, 2)
+                        entry["lines"].append(
+                            {
+                                "date": str(st_line.date),
+                                "invoice_id": inv.id,
+                                "invoice_name": inv.name,
+                                "invoice_ref": inv.ref or "",
+                                "customer": inv.partner_id.name or "",
+                                "agent_line_id": al.id,
+                                "role": role_label,
+                                "rate": rate,
+                                "share_percent": al.share_percent,
+                                "payment_amount": round(partial.amount, 2),
+                                "amount": amount,
+                            }
+                        )
+        return result
 
     def _partner_staffel_already_settled(self, lines, sett_from, sett_to):
         settlement_lines = self.env["commission.settlement.line"].search(
@@ -117,15 +264,8 @@ class CommissionMakeSettle(models.TransientModel):
         return already
 
     def _settle_partner_monthly_staffel(self):
-        """Settle Partner section commissions on monthly cashflow volume.
-
-        All posted invoices where the agent is Partner with a staffel
-        (By sections) are included. Payments whose date falls in the
-        agent's settlement period are summed; the staffel is applied to
-        that total, then split across invoices by their share of the
-        volume. Re-running the wizard true-ups if later payments in the
-        same month reach a higher bracket.
-        """
+        """Settle Partner section commissions on monthly cashflow volume
+        for contracts on or after the cutoff date (Cloud parity)."""
         self.ensure_one()
         agents = self.agent_ids or self.env["res.partner"].search(
             [("agent", "=", True)]
@@ -148,42 +288,38 @@ class CommissionMakeSettle(models.TransientModel):
                     ("invoice_id.move_type", "=", "out_invoice"),
                     ("object_id.display_type", "=", "product"),
                 ]
-            )
+            ).filtered(lambda l: l._is_monthly_partner_staffel())
             if not partner_lines:
                 continue
+            period_data = self.compute_period_cashflow(
+                sett_from, cashflow_to, agents=agent
+            ).get(agent.id)
+            if not period_data:
+                continue
+            by_agent_line = {}
+            for item in period_data["lines"]:
+                if item["role"] != "partner_new":
+                    continue
+                al_id = item["agent_line_id"]
+                by_agent_line[al_id] = round(
+                    by_agent_line.get(al_id, 0.0) + item["amount"], 2
+                )
+            already = self._partner_staffel_already_settled(
+                partner_lines, sett_from, sett_to
+            )
             by_company = {}
             for line in partner_lines:
                 key = (line.company_id.id, line.currency_id.id)
                 by_company.setdefault(key, self.env["account.invoice.line.agent"])
                 by_company[key] |= line
             for (company_id, currency_id), lines in by_company.items():
-                paid_by_invoice = {}
-                lines_by_invoice = {}
-                for line in lines:
-                    inv_id = line.invoice_id.id
-                    lines_by_invoice.setdefault(
-                        inv_id, self.env["account.invoice.line.agent"]
-                    )
-                    lines_by_invoice[inv_id] |= line
-                    if inv_id not in paid_by_invoice:
-                        paid_by_invoice[inv_id] = line.invoice_id._get_cashflow_in_period(
-                            sett_from, cashflow_to
-                        )
-                volume = sum(paid_by_invoice.values())
-                commission = lines[:1].commission_id
-                total_commission = self._calculate_partner_staffel(commission, volume)
-                already = self._partner_staffel_already_settled(
-                    lines, sett_from, sett_to
-                )
                 line_vals = []
                 company = self.env["res.company"].browse(company_id)
                 currency = self.env["res.currency"].browse(currency_id)
                 settlement = False
-                for inv_id, inv_lines in lines_by_invoice.items():
-                    paid = paid_by_invoice[inv_id]
-                    target = total_commission * (paid / volume) if volume else 0.0
-                    already_invoice = sum(already.get(line.id, 0.0) for line in inv_lines)
-                    incremental = target - already_invoice
+                for line in lines:
+                    target = by_agent_line.get(line.id, 0.0)
+                    incremental = round(target - already.get(line.id, 0.0), 2)
                     if abs(incremental) < 0.01:
                         continue
                     if not settlement:
@@ -198,23 +334,15 @@ class CommissionMakeSettle(models.TransientModel):
                             )
                             settlement.currency_id = currency
                         settlement_ids.append(settlement.id)
-                    weights = [line.object_id.price_subtotal for line in inv_lines]
-                    weight_sum = sum(weights) or len(inv_lines)
-                    for line, weight in zip(inv_lines, weights, strict=True):
-                        share = incremental * (
-                            (weight / weight_sum) if weight_sum else 0.0
-                        )
-                        if abs(share) < 0.01:
-                            continue
-                        line_vals.append(
-                            {
-                                "settlement_id": settlement.id,
-                                "invoice_agent_line_id": line.id,
-                                "date": fields.Date.today(),
-                                "commission_id": line.commission_id.id,
-                                "settled_amount": share,
-                            }
-                        )
+                    line_vals.append(
+                        {
+                            "settlement_id": settlement.id,
+                            "invoice_agent_line_id": line.id,
+                            "date": fields.Date.today(),
+                            "commission_id": line.commission_id.id,
+                            "settled_amount": incremental,
+                        }
+                    )
                 if line_vals:
                     settlement_line_obj.create(line_vals)
         return settlement_ids
@@ -222,9 +350,6 @@ class CommissionMakeSettle(models.TransientModel):
     def action_settle(self):
         if self.settlement_type != "cashflow":
             return super().action_settle()
-        # Bind context first, then call the parent. Do not use
-        # super().with_context(...).action_settle() — that re-enters this
-        # method and overflows the stack.
         self = self.with_context(cashflow_settlement=True)
         res = super().action_settle()
         extra_ids = self._settle_partner_monthly_staffel()
