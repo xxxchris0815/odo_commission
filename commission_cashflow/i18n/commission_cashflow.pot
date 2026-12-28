@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-04 12:00+0000\n"
+"POT-Creation-Date: 2026-12-28 23:45+0000\n"
 "PO-Revision-Date: 2026-09-04 12:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -17,66 +17,50 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.cashflow_week_mail
 #: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
-msgid ", CW "
+msgid "<span> – </span>"
 msgstr ""
 
 #. module: commission_cashflow
-#. odoo-python
-#: code:addons/commission_cashflow/wizards/cashflow_week_report.py:0
-msgid ""
-"%(year)s, CW: %(week)s\n"
-"Date: %(date_from)s - %(date_to)s\n"
-"Closings (contract date):\t%(closings)s\n"
-"Order volume:\t%(order_volume)s\n"
-"Cash-Flow In:\t%(cashflow_in)s\n"
-"%(product_revenue)s\n"
-"%(closer_revenue)s\n"
-"%(product_cashflow)s\n"
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.cashflow_week_mail
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
+msgid "<span>, CW </span>"
 msgstr ""
 
 #. module: commission_cashflow
-#. odoo-python
-#: code:addons/commission_cashflow/wizards/cashflow_week_report.py:0
-msgid "\nFilter: %(filter)s\n"
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__message_needaction
+msgid "Action Needed"
 msgstr ""
 
 #. module: commission_cashflow
-#. odoo-python
-#: code:addons/commission_cashflow/wizards/cashflow_week_report.py:0
-msgid "📦 Revenue by product"
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__active
+msgid "Active"
 msgstr ""
 
 #. module: commission_cashflow
-#. odoo-python
-#: code:addons/commission_cashflow/wizards/cashflow_week_report.py:0
-msgid "👤 Revenue by closer"
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__activity_ids
+msgid "Activities"
 msgstr ""
 
 #. module: commission_cashflow
-#. odoo-python
-#: code:addons/commission_cashflow/wizards/cashflow_week_report.py:0
-msgid "💰 Cash-Flow by product"
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__activity_exception_decoration
+msgid "Activity Exception Decoration"
 msgstr ""
 
 #. module: commission_cashflow
-#: model:ir.model.fields,field_description:commission_cashflow.field_account_invoice_line_agent__cashflow_settled_amount
-msgid "Already settled (cashflow)"
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__activity_state
+msgid "Activity State"
 msgstr ""
 
 #. module: commission_cashflow
-#: model:ir.model.constraint,message:commission_cashflow.constraint_commission_agent_role_unique_agent_role
-msgid "An agent can only have one commission per role."
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__activity_type_icon
+msgid "Activity Type Icon"
 msgstr ""
 
 #. module: commission_cashflow
-#: model:ir.model.fields,help:commission_cashflow.field_res_partner__commission_role_ids
-msgid ""
-"An agent can have one or more roles: Opener, Closer, Partner. Each role has "
-"its own commission rule. On a deal, add the same person once per role that "
-"applies (typically three roles per invoice). Partner staffel (By sections) "
-"is calculated from the monthly cashflow of all invoices where this agent is "
-"Partner, not from a single invoice."
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_agent_role__agent_id
+msgid "Agent"
 msgstr ""
 
 #. module: commission_cashflow
@@ -89,12 +73,107 @@ msgstr ""
 
 #. module: commission_cashflow
 #: model:ir.model.fields,field_description:commission_cashflow.field_res_partner__agent_role
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_users__agent_role
 msgid "Agent Role"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model,name:commission_cashflow.model_account_invoice_line_agent
+msgid "Agent detail of commission line in invoice lines"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_commission_run__partner_id
+msgid "Agent for EasyAppointments appointment commission runs."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_invoice_line_agent__cashflow_settled_amount
+msgid "Already settled (cashflow)"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week_line__amount
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.cashflow_week_mail_table
+msgid "Amount"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_res_partner__commission_role_ids
+#: model:ir.model.fields,help:commission_cashflow.field_res_users__commission_role_ids
+msgid ""
+"An agent can have one or more roles: Opener, Closer, Partner. Each role has "
+"its own commission rule. On a deal, add the same person once per role that "
+"applies (typically three roles per invoice). Partner staffel (By sections) "
+"is calculated from the monthly cashflow of all invoices where this agent is "
+"Partner, not from a single invoice."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.constraint,message:commission_cashflow.constraint_commission_agent_role_unique_agent_role
+msgid "An agent can only have one commission per role."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model,name:commission_cashflow.model_account_analytic_plan
+msgid "Analytic Plans"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_partner__appointment_commission_rate
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_users__appointment_commission_rate
+msgid "Appointment Commission Rate"
+msgstr ""
+
+#. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_search
+msgid "Archived"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__message_attachment_count
+msgid "Attachment Count"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__bill_count
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_list
+msgid "Bills"
+msgstr ""
+
+#. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+msgid "Calculate Commissions"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__cashflow_in
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.cashflow_week_mail
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
+msgid "Cash-Flow In"
+msgstr ""
+
+#. module: commission_cashflow
+#. odoo-python
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__product_cashflow_ids
+#: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_cashflow_week_line__line_type__product_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
+#: code:addons/commission_cashflow/wizards/cashflow_week_report.py:0
+msgid "Cash-Flow by Product"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_make_settle__settlement_type__cashflow
+#: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_settlement__settlement_type__cashflow
+msgid "Cashflow (Payments)"
 msgstr ""
 
 #. module: commission_cashflow
 #: model:ir.actions.act_window,name:commission_cashflow.action_commission_cashflow_week
 #: model:ir.ui.menu,name:commission_cashflow.menu_commission_cashflow_week
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.cashflow_week_mail
 #: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
 msgid "Cashflow Week"
 msgstr ""
@@ -106,34 +185,20 @@ msgid "Cashflow Week %(year)s, CW %(week)s"
 msgstr ""
 
 #. module: commission_cashflow
-#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__product_cashflow_ids
-#: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_cashflow_week_line__line_type__product_cashflow
-#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
-msgid "Cash-Flow by Product"
-msgstr ""
-
-#. module: commission_cashflow
-#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__cashflow_in
-#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
-msgid "Cash-Flow In"
-msgstr ""
-
-#. module: commission_cashflow
-#: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_make_settle__settlement_type__cashflow
-#: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_settlement__settlement_type__cashflow
-msgid "Cashflow (Payments)"
-msgstr ""
-
-#. module: commission_cashflow
+#. odoo-python
+#: model:ir.model.fields.selection,name:commission_cashflow.selection__account_analytic_plan__commission_role__closer
 #: model:ir.model.fields.selection,name:commission_cashflow.selection__account_invoice_line_agent__agent_role__closer
 #: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_agent_role__role__closer
+#: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_line_mixin__agent_role__closer
 #: model:ir.model.fields.selection,name:commission_cashflow.selection__res_partner__agent_role__closer
 #: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
+#: code:addons/commission_cashflow/wizards/cashflow_week_report.py:0
 msgid "Closer"
 msgstr ""
 
 #. module: commission_cashflow
 #: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__closing_count
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.cashflow_week_mail
 #: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
 msgid "Closings"
 msgstr ""
@@ -150,8 +215,43 @@ msgid "Comm. free"
 msgstr ""
 
 #. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_agent_role__commission_id
+msgid "Commission"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_analytic_plan__commission_role
+msgid "Commission Role"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_partner__commission_role_ids
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_users__commission_role_ids
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_partner_form_agent_role
+msgid "Commission Roles"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model,name:commission_cashflow.model_commission_run
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+msgid "Commission Run"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.actions.act_window,name:commission_cashflow.action_commission_run
+#: model:ir.ui.menu,name:commission_cashflow.menu_commission_run
+msgid "Commission Runs"
+msgstr ""
+
+#. module: commission_cashflow
 #: model:ir.module.module,shortdesc:base.module_commission_cashflow
 msgid "Commission on Cashflow"
+msgstr ""
+
+#. module: commission_cashflow
+#. odoo-python
+#: code:addons/commission_cashflow/models/commission_run.py:0
+msgid "Commission purchase journal 'PROV' not found!"
 msgstr ""
 
 #. module: commission_cashflow
@@ -160,20 +260,49 @@ msgid "Commission role of an agent"
 msgstr ""
 
 #. module: commission_cashflow
-#: model:ir.model.fields,field_description:commission_cashflow.field_res_partner__commission_role_ids
-#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_partner_form_agent_role
-msgid "Commission Roles"
-msgstr ""
-
-#. module: commission_cashflow
-#: model:ir.cron,cron_name:commission_cashflow.ir_cron_cashflow_week_mail
-#: model:ir.actions.server,name:commission_cashflow.ir_cron_cashflow_week_mail
+#: model:ir.actions.server,name:commission_cashflow.ir_cron_cashflow_week_mail_ir_actions_server
 msgid "Commission: weekly cashflow email"
 msgstr ""
 
 #. module: commission_cashflow
+#: model:ir.model,name:commission_cashflow.model_res_company
+msgid "Companies"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__company_id
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__company_id
+msgid "Company"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model,name:commission_cashflow.model_res_partner
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__partner_id
+msgid "Contact"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_bank_statement_line__contract_date
 #: model:ir.model.fields,field_description:commission_cashflow.field_account_move__contract_date
 msgid "Contract Date"
+msgstr ""
+
+#. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.cashflow_week_mail
+msgid "Contract date"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_res_company__commission_staffel_cutoff_date
+msgid ""
+"Contracts with Contract Date on or after this date use the monthly Partner "
+"staffel. Earlier or undated contracts use the legacy flat Partner/Closer "
+"rate."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__analytic_account_ids
+msgid "Cost Centers"
 msgstr ""
 
 #. module: commission_cashflow
@@ -183,16 +312,133 @@ msgid "Created Settlements"
 msgstr ""
 
 #. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_agent_role__create_uid
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__create_uid
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week_line__create_uid
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_agent_role__create_date
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__create_date
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week_line__create_date
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_res_partner__ea_creator_id
+#: model:ir.model.fields,help:commission_cashflow.field_res_users__ea_creator_id
+msgid ""
+"Creator ID in EasyAppointments used for appointment commission billing."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__currency_id
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week_line__currency_id
+msgid "Currency"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__date_from
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__date_from
+msgid "Date From"
+msgstr ""
+
+#. module: commission_cashflow
+#. odoo-python
+#: code:addons/commission_cashflow/models/commission_run.py:0
+msgid "Date From must not be after Date To."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__date_to
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__date_to
+msgid "Date To"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_account_bank_statement_line__contract_date
 #: model:ir.model.fields,help:commission_cashflow.field_account_move__contract_date
 msgid ""
-"Date the deal was closed. Weekly closings and order volume use this date. "
-"Cashflow uses the payment date. If empty, the invoice date is used."
+"Date the deal was closed (Vertragsabschluss). Partner staffel applies only "
+"when Contract Date is on or after the company cutoff date (default "
+"2026-03-01); earlier or empty dates use the legacy flat Partner rate."
 msgstr ""
 
 #. module: commission_cashflow
 #: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__mail_product_ids
 #: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
 msgid "Default Filter for Monday Email"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__name
+msgid "Description"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_analytic_plan__display_name
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_invoice_line_agent__display_name
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_move__display_name
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_move_line__display_name
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_payment__display_name
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_agent_role__display_name
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__display_name
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week_line__display_name
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_line_mixin__display_name
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_make_settle__display_name
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__display_name
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_settlement__display_name
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_company__display_name
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_partner__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_run__state__done
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_search
+msgid "Done"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_run__state__draft
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_search
+msgid "Draft"
+msgstr ""
+
+#. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+msgid "EA Appointments"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_company__ea_commission_webhook_url
+msgid "EA Appointments Webhook URL"
+msgstr ""
+
+#. module: commission_cashflow
+#. odoo-python
+#: code:addons/commission_cashflow/models/commission_run.py:0
+msgid "EA Appointments Webhook URL is not configured on the company."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_partner__ea_creator_id
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_users__ea_creator_id
+msgid "EasyAppointments Creator ID"
+msgstr ""
+
+#. module: commission_cashflow
+#. odoo-python
+#: code:addons/commission_cashflow/wizards/cashflow_week_report.py:0
+msgid "Email sent"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_company__cashflow_week_mail_auto
+msgid "Email weekly cashflow automatically"
 msgstr ""
 
 #. module: commission_cashflow
@@ -203,20 +449,121 @@ msgid ""
 msgstr ""
 
 #. module: commission_cashflow
-#: model:ir.model.fields,field_description:commission_cashflow.field_res_company__cashflow_week_mail_auto
-msgid "Email weekly cashflow automatically"
+#. odoo-python
+#: code:addons/commission_cashflow/models/commission_run.py:0
+msgid "Failed to call EA Appointments webhook: %s"
+msgstr ""
+
+#. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.cashflow_week_mail
+msgid "Filter:"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_res_partner__appointment_commission_rate
+#: model:ir.model.fields,help:commission_cashflow.field_res_users__appointment_commission_rate
+msgid "Fixed commission per billable appointment (EUR)."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__message_follower_ids
+msgid "Followers"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__message_partner_ids
+msgid "Followers (Partners)"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_commission_run__activity_type_icon
+msgid "Font awesome icon e.g. fa-tasks"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__bill_ids
+msgid "Generated Bills"
 msgstr ""
 
 #. module: commission_cashflow
 #. odoo-python
-#: code:addons/commission_cashflow/wizards/cashflow_week_report.py:0
-msgid "Email sent"
+#: code:addons/commission_cashflow/models/commission_run.py:0
+msgid "Generated Commission Bills"
 msgstr ""
 
 #. module: commission_cashflow
-#: model:ir.model.fields,help:commission_cashflow.field_res_partner__agent_role
-#: model:ir.model.fields,help:commission_cashflow.field_res_partner__opener_commission_id
-msgid "Legacy field. Use Commission Roles instead."
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__has_message
+msgid "Has Message"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_analytic_plan__id
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_invoice_line_agent__id
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_move__id
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_move_line__id
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_payment__id
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_agent_role__id
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__id
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week_line__id
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_line_mixin__id
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_make_settle__id
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__id
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_settlement__id
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_company__id
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_partner__id
+msgid "ID"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__activity_exception_icon
+msgid "Icon"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_commission_run__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_commission_run__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_commission_run__message_has_error
+#: model:ir.model.fields,help:commission_cashflow.field_commission_run__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__message_is_follower
+msgid "Is Follower"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model,name:commission_cashflow.model_account_move
+msgid "Journal Entry"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model,name:commission_cashflow.model_account_move_line
+msgid "Journal Item"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_agent_role__write_uid
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__write_uid
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week_line__write_uid
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_agent_role__write_date
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__write_date
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week_line__write_date
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__write_date
+msgid "Last Updated on"
 msgstr ""
 
 #. module: commission_cashflow
@@ -225,6 +572,78 @@ msgstr ""
 msgid ""
 "Leave empty for all products. Applies only to the automatic Monday email. "
 "The Send Email button uses the product filter above."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_res_partner__agent_role
+#: model:ir.model.fields,help:commission_cashflow.field_res_partner__opener_commission_id
+#: model:ir.model.fields,help:commission_cashflow.field_res_users__agent_role
+#: model:ir.model.fields,help:commission_cashflow.field_res_users__opener_commission_id
+msgid "Legacy field. Use Commission Roles instead."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week_line__line_type
+msgid "Line Type"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_account_analytic_plan__commission_role
+msgid ""
+"Maps this analytic plan to a commission role when syncing invoice line "
+"agents from analytic distribution."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__message_has_error
+msgid "Message Delivery error"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__message_ids
+msgid "Messages"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model,name:commission_cashflow.model_commission_line_mixin
+msgid ""
+"Mixin model for having commission agent lines in any object inheriting from "
+"this one"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_invoice_line_agent__monthly_staffel
+msgid "Monthly Staffel"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week_line__name
+msgid "Name"
+msgstr ""
+
+#. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+msgid "Name..."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__activity_summary
+msgid "Next Activity Summary"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__activity_type_id
+msgid "Next Activity Type"
 msgstr ""
 
 #. module: commission_cashflow
@@ -239,46 +658,112 @@ msgid "No closer"
 msgstr ""
 
 #. module: commission_cashflow
-#. odoo-python
-#: code:addons/commission_cashflow/wizards/cashflow_week_report.py:0
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.cashflow_week_mail_table
 msgid "No data"
 msgstr ""
 
 #. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__message_needaction_counter
+msgid "Number of Actions"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__message_has_error_counter
+msgid "Number of errors"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_commission_run__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_commission_run__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields.selection,name:commission_cashflow.selection__account_analytic_plan__commission_role__opener
 #: model:ir.model.fields.selection,name:commission_cashflow.selection__account_invoice_line_agent__agent_role__opener
 #: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_agent_role__role__opener
+#: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_line_mixin__agent_role__opener
 #: model:ir.model.fields.selection,name:commission_cashflow.selection__res_partner__agent_role__opener
 msgid "Opener"
 msgstr ""
 
 #. module: commission_cashflow
 #: model:ir.model.fields,field_description:commission_cashflow.field_res_partner__opener_commission_id
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_users__opener_commission_id
 msgid "Opener Commission"
 msgstr ""
 
 #. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_commission_run__analytic_account_ids
+msgid "Optional filter: leave empty to include all cost centers."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_commission_run__product_ids
+msgid "Optional product filter for the Product Cashflow report."
+msgstr ""
+
+#. module: commission_cashflow
 #: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__order_volume
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.cashflow_week_mail
 #: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
 msgid "Order Volume"
 msgstr ""
 
 #. module: commission_cashflow
+#: model:ir.model.fields.selection,name:commission_cashflow.selection__account_analytic_plan__commission_role__partner
 #: model:ir.model.fields.selection,name:commission_cashflow.selection__account_invoice_line_agent__agent_role__partner
 #: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_agent_role__role__partner
+#: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_line_mixin__agent_role__partner
 #: model:ir.model.fields.selection,name:commission_cashflow.selection__res_partner__agent_role__partner
 msgid "Partner"
 msgstr ""
 
 #. module: commission_cashflow
-#: model:ir.model.fields,help:commission_cashflow.field_account_invoice_line_agent__monthly_staffel
-msgid ""
-"Partner staffel uses monthly cashflow across all invoices, not this invoice "
-"amount."
+#: model:ir.model.fields,field_description:commission_cashflow.field_res_company__commission_staffel_cutoff_date
+msgid "Partner Staffel Cutoff Date"
 msgstr ""
 
 #. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_account_invoice_line_agent__monthly_staffel
+msgid ""
+"Partner staffel uses monthly cashflow across all invoices from the cutoff "
+"date onwards, not this single invoice amount."
+msgstr ""
+
+#. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.cashflow_week_mail
+msgid "Payment date"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model,name:commission_cashflow.model_account_payment
 #: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
 msgid "Payments"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_account_invoice_line_agent__share_percent
+#: model:ir.model.fields,help:commission_cashflow.field_commission_line_mixin__share_percent
+msgid ""
+"Percentage share of the invoice line subtotal eligible for this agent "
+"(mirrors analytic distribution percentage)."
+msgstr ""
+
+#. module: commission_cashflow
+#. odoo-python
+#: code:addons/commission_cashflow/models/commission_run.py:0
+msgid "Please fill in Date From and Date To."
+msgstr ""
+
+#. module: commission_cashflow
+#. odoo-python
+#: code:addons/commission_cashflow/models/commission_run.py:0
+msgid "Please select a Contact (Agent) for EA Appointments."
 msgstr ""
 
 #. module: commission_cashflow
@@ -288,13 +773,31 @@ msgid "Please set at least one recipient with an email address."
 msgstr ""
 
 #. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+msgid "Preview (No Bills)"
+msgstr ""
+
+#. module: commission_cashflow
 #: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
 msgid "Previous Week"
 msgstr ""
 
 #. module: commission_cashflow
+#. odoo-python
 #: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
+#: code:addons/commission_cashflow/wizards/cashflow_week_report.py:0
 msgid "Product"
+msgstr ""
+
+#. module: commission_cashflow
+#. odoo-python
+#: code:addons/commission_cashflow/models/commission_run.py:0
+msgid "Product 'Provision' not found!"
+msgstr ""
+
+#. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_run_form
+msgid "Product Cashflow"
 msgstr ""
 
 #. module: commission_cashflow
@@ -304,8 +807,8 @@ msgid "Product Filter"
 msgstr ""
 
 #. module: commission_cashflow
-#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
-msgid "Refresh"
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__product_ids
+msgid "Products"
 msgstr ""
 
 #. module: commission_cashflow
@@ -315,28 +818,53 @@ msgid "Recipients"
 msgstr ""
 
 #. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
+msgid "Refresh"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week_line__report_id
+msgid "Report"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__activity_user_id
+msgid "Responsible User"
+msgstr ""
+
+#. module: commission_cashflow
+#. odoo-python
 #: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__closer_revenue_ids
 #: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_cashflow_week_line__line_type__closer_revenue
 #: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
+#: code:addons/commission_cashflow/wizards/cashflow_week_report.py:0
 msgid "Revenue by Closer"
 msgstr ""
 
 #. module: commission_cashflow
+#. odoo-python
 #: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__product_revenue_ids
 #: model:ir.model.fields.selection,name:commission_cashflow.selection__commission_cashflow_week_line__line_type__product_revenue
 #: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
+#: code:addons/commission_cashflow/wizards/cashflow_week_report.py:0
 msgid "Revenue by Product"
 msgstr ""
 
 #. module: commission_cashflow
 #: model:ir.model.fields,field_description:commission_cashflow.field_account_invoice_line_agent__agent_role
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_agent_role__role
 #: model:ir.model.fields,field_description:commission_cashflow.field_commission_line_mixin__agent_role
 msgid "Role"
 msgstr ""
 
 #. module: commission_cashflow
-#: model:ir.model.constraint,message:commission_cashflow.constraint_commission_line_mixin_unique_agent
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr ""
+
+#. module: commission_cashflow
 #: model:ir.model.constraint,message:commission_cashflow.constraint_account_invoice_line_agent_unique_agent
+#: model:ir.model.constraint,message:commission_cashflow.constraint_commission_line_mixin_unique_agent
 msgid "Same agent may appear once per role."
 msgstr ""
 
@@ -352,10 +880,48 @@ msgid "Send every Monday"
 msgstr ""
 
 #. module: commission_cashflow
+#: model:ir.model,name:commission_cashflow.model_commission_settlement
+msgid "Settlement"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_make_settle__settlement_type
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_settlement__settlement_type
+msgid "Settlement Type"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_account_invoice_line_agent__share_percent
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_line_mixin__share_percent
+msgid "Share (%)"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__state
+msgid "State"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_commission_run__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr ""
+
+#. module: commission_cashflow
 #: model:ir.model.fields,help:commission_cashflow.field_account_invoice_line_agent__cashflow_settled_amount
 msgid ""
-"Sum of non-cancelled cashflow settlement lines for this agent line. Deleting "
-"a settlement resets this automatically."
+"Sum of non-cancelled cashflow settlement lines for this agent line. Deleting"
+" a settlement resets this automatically."
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_commission_settlement__settlement_type
+msgid ""
+"The source of the settlement, e.g. 'Sales invoice', 'Sales order', 'Purchase"
+" order'..."
 msgstr ""
 
 #. module: commission_cashflow
@@ -365,23 +931,50 @@ msgid "The weekly cashflow email was sent."
 msgstr ""
 
 #. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
+msgid "Total"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_commission_run__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr ""
+
+#. module: commission_cashflow
 #: model_terms:ir.ui.view,arch_db:commission_cashflow.view_move_form_commission_agents_label
 msgid "View / edit agents"
 msgstr ""
 
 #. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_run__website_message_ids
+msgid "Website Messages"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_commission_run__website_message_ids
+msgid "Website communication history"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__week
+msgid "Week"
+msgstr ""
+
+#. module: commission_cashflow
+#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
+msgid "Weekly Email"
+msgstr ""
+
+#. module: commission_cashflow
+#. odoo-python
 #: model:ir.model,name:commission_cashflow.model_commission_cashflow_week
+#: code:addons/commission_cashflow/models/commission_run.py:0
 msgid "Weekly cashflow analysis"
 msgstr ""
 
 #. module: commission_cashflow
 #: model:ir.model,name:commission_cashflow.model_commission_cashflow_week_line
 msgid "Weekly cashflow analysis line"
-msgstr ""
-
-#. module: commission_cashflow
-#: model_terms:ir.ui.view,arch_db:commission_cashflow.view_commission_cashflow_week_form
-msgid "Weekly Email"
 msgstr ""
 
 #. module: commission_cashflow
@@ -392,4 +985,20 @@ msgstr ""
 #. module: commission_cashflow
 #: model:ir.model.fields,field_description:commission_cashflow.field_res_company__cashflow_week_mail_product_ids
 msgid "Weekly cashflow product filter"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model,name:commission_cashflow.model_commission_make_settle
+msgid "Wizard for settling commissions"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,field_description:commission_cashflow.field_commission_cashflow_week__year
+msgid "Year"
+msgstr ""
+
+#. module: commission_cashflow
+#: model:ir.model.fields,help:commission_cashflow.field_res_company__ea_commission_webhook_url
+msgid ""
+"n8n webhook URL triggered by the EA Appointments button on a Commission Run."
 msgstr ""
