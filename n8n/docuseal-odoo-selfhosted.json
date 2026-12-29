@@ -1,0 +1,877 @@
+{
+  "name": "DocuSeal -> Odoo self hosted",
+  "nodes": [
+    {
+      "id": "cca06ff0-d8d4-4ec9-9629-6b99078732d9",
+      "name": "DocuSeal Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "docuseal-odoo-selfhosted",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "webhookId": "9fe82d29-edfb-4fd8-a4ef-75d34e7e33c0",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "hc14DocuSealHdr1",
+          "name": "DocuSeal Webhook Secret (Odoo self hosted)"
+        }
+      }
+    },
+    {
+      "id": "e2ec9b9d-616b-41ef-8687-b938c2746e06",
+      "name": "Auswerten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst PROVIDER_ROLES = ['coach', 'anbieter', 'dienstleister'];\nconst input = $input.first().json || {};\nconst body = input.body && typeof input.body === 'object' ? input.body : input;\nconst event = body.event_type || null;\nconst data = body.data || {};\nlet submitters, submissionId, subStatus, audit, combined, docs, completedAt, template;\nif (Array.isArray(data.submitters)) {\n  submitters = data.submitters;\n  submissionId = data.id;\n  subStatus = data.status;\n  audit = data.audit_log_url || null;\n  combined = data.combined_document_url || null;\n  docs = data.documents || [];\n  completedAt = data.completed_at || null;\n  template = data.template || {};\n} else {\n  const sub = data.submission || {};\n  submitters = Array.isArray(sub.submitters) ? sub.submitters : (data.id ? [data] : []);\n  submissionId = data.submission_id || sub.id || null;\n  subStatus = sub.status || null;\n  audit = sub.audit_log_url || data.audit_log_url || null;\n  combined = sub.combined_document_url || data.combined_document_url || null;\n  docs = data.documents || [];\n  completedAt = data.completed_at || sub.completed_at || null;\n  template = data.template || sub.template || {};\n}\nconst templateName = template.name || 'Unbekannt';\nconst fully = event === 'submission.completed' || (event === 'form.completed' && subStatus === 'completed');\nconst empty = (v) => v === undefined || v === null || v === false || (typeof v === 'string' && v.trim() === '');\nconst roleOf = (s) => String((s && s.role) || '').trim().toLowerCase();\nconst customers = submitters.filter(s => s && !PROVIDER_ROLES.includes(roleOf(s)));\nconst submitter = customers.find(s => !empty(s.email)) || customers.find(s => Array.isArray(s.values) && s.values.length) || customers[0] || submitters[0] || {};\nconst fd = {};\nconst ordered = submitters.filter(s => s !== submitter).concat([submitter]);\nfor (const s of ordered) {\n  for (const item of (s && s.values) || []) {\n    if (!item || empty(item.field)) continue;\n    if (empty(item.value) && !empty(fd[item.field])) continue;\n    fd[item.field] = item.value;\n  }\n}\nconst alias = (key, ...sources) => {\n  if (!empty(fd[key])) return;\n  for (const s of sources) { if (!empty(fd[s])) { fd[key] = fd[s]; return; } }\n};\nalias('Investment_Typ', '1. 1. 1. 3. Investment_Typ');\nalias('Kunde_Name', 'Kunde Name', 'Name');\nalias('Kunde_Firma', 'Kunde Firma', 'Firma');\nalias('Kunde_Strasse', 'Kunde Straße', 'Kunde Strasse', 'Strasse');\nalias('Kunde_PLZ', 'Kunde PLZ', 'PLZ');\nalias('Kunde_Ort', 'Kunde Ort', 'Ort');\nalias('Kunde_Land', 'Kunde Land', 'Land');\nalias('Programm_Start_datum', 'Programm Start', 'Startdatum');\nalias('Sign_Datum', 'Unterschrift Datum', 'Unterschrift_Datum');\nalias('Sign_Ort', 'Unterschrift Ort', 'Unterschrift_Ort');\nalias('Invest_summe', 'Investment Summe', 'Invest');\nalias('Invest_Einmal_summe', 'Investment Einmalzahlung Summe', 'Invest_Einmal');\nalias('Invest_Anzahlung_summe', 'Investment Anzahlung');\nalias('Invest_Anzahlung_Rest_summe', 'Investment Anzahlung Restzahlung', 'Restzahlung');\nalias('Invest_Anzahlung_datum', 'Investment Anzahlung Datum', 'Restzahlung_Datum');\nalias('Invest_Raten_Anzahlung_summe', 'Investment Ratenzahlung Anzahlung');\nalias('Invest_Raten_summe', 'Investment Ratenzahlung Rate');\nalias('Programm_Coachings_anzahl', 'Anzahl Coachings');\nalias('Program_Bonus_anzahl', 'Anzahl Bonus-Monate');\nalias('Umfang_zusatz', 'Investment Zusatz', 'Text Field 8');\nalias('Armband', 'Armband ');\nconst num = (v) => {\n  if (empty(v)) return null;\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  let s = String(v).replace(/[^0-9.,-]/g, '');\n  if (!s) return null;\n  if (s.includes(',') && s.includes('.')) s = s.replace(/\\./g, '').replace(',', '.');\n  else if (s.includes(',')) s = s.replace(',', '.');\n  else if (/^-?\\d{1,3}(\\.\\d{3})+$/.test(s)) s = s.replace(/\\./g, '');\n  const n = Number(s);\n  return Number.isFinite(n) ? n : null;\n};\nconst parseDate = (v) => {\n  if (empty(v)) return null;\n  const s = String(v).trim();\n  let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (m) return m[1] + '-' + m[2] + '-' + m[3];\n  m = s.match(/^(\\d{1,2})\\.(\\d{1,2})\\.(\\d{2,4})$/);\n  if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return y + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'); }\n  return null;\n};\nconst emailRe = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\nconst cands = [submitter.email, ...customers.map(s => s.email), data.email, ...Object.entries(fd).filter(([k]) => /e-?mail/i.test(k)).map(([, v]) => v)];\nconst email = (cands.find(e => typeof e === 'string' && emailRe.test(e.trim())) || '').trim().toLowerCase() || null;\nconst name = (!empty(submitter.name) ? String(submitter.name).trim() : null) || (!empty(fd.Kunde_Name) ? String(fd.Kunde_Name).trim() : null);\nconst phone = submitter.phone || (customers.find(s => s.phone) || {}).phone || null;\nconst typ = String(fd.Investment_Typ || '').trim().toLowerCase();\nlet zahlungsart = null;\nif (typ.startsWith('einmal') || fd.Invest_Einmal_check === true) zahlungsart = 'Einmalzahlung';\nelse if (typ.startsWith('anzahlung') || fd.Invest_Anzahlung_check === true) zahlungsart = 'Anzahlung + Restzahlung';\nelse if (typ.startsWith('raten') || fd.Invest_Raten_check === true) zahlungsart = 'Ratenzahlung';\nlet produkt = null;\nif (templateName.includes('Inner-Circle') || templateName.includes('Inner Circle')) produkt = 'Inner Circle';\nelse if (templateName.includes('LOFT')) produkt = 'Live ORGASMIC Facilitator Training';\nelse if (templateName.includes('live-ORGASMIC') || templateName.includes('Live ORGASMIC')) produkt = 'Live ORGASMIC';\nconst firstDoc = (arr) => (Array.isArray(arr) && arr[0] && arr[0].url) ? arr[0].url : null;\nconst pdf = firstDoc(submitter.documents) || firstDoc(docs) || combined || submitters.map(s => firstDoc(s && s.documents)).find(Boolean) || null;\nconst contract = {\n  submission_id: submissionId, event_type: event, template_id: template.id || null, template_name: templateName, produkttyp: produkt,\n  kunde_name: name, kunde_firma: fd.Kunde_Firma || null, email, phone: phone || null,\n  strasse: fd.Kunde_Strasse || null, plz: fd.Kunde_PLZ || null, ort: fd.Kunde_Ort || null, land: fd.Kunde_Land || null,\n  programmstart: parseDate(fd.Programm_Start_datum), unterschrift_datum: parseDate(fd.Sign_Datum) || parseDate(completedAt), unterschrift_ort: fd.Sign_Ort || null,\n  zahlungsart, investment: num(fd.Invest_summe), einmalzahlung: num(fd.Invest_Einmal_summe),\n  anzahlung: num(fd.Invest_Anzahlung_summe), restzahlung: num(fd.Invest_Anzahlung_Rest_summe), restzahlung_datum: parseDate(fd.Invest_Anzahlung_datum),\n  raten_anzahlung: num(fd.Invest_Raten_Anzahlung_summe), rate: num(fd.Invest_Raten_summe),\n  coachings: num(fd.Programm_Coachings_anzahl), bonus_monate: num(fd.Program_Bonus_anzahl), zusatz: fd.Umfang_zusatz || null, armband: fd.Armband || null,\n  completed_at: completedAt,\n};\nlet proceed = Boolean(fully && submissionId);\nlet reason = proceed ? 'fully_signed' : 'ignored_not_fully_signed';\nif (proceed && !email && !name) { proceed = false; reason = 'ignored_no_identity'; }\nconst emailSearch = contract.email || 'keine-email-im-vertrag.invalid';\nconst nameSearch = contract.kunde_name || '__kein_name__';\nconst landSearch = contract.land || '__kein_land__';\nreturn [{ json: { email_search: emailSearch, name_search: nameSearch, land_search: landSearch, proceed, reason, event, submission_id: submissionId, submission_status: subStatus, contract, pdf_url: pdf, audit_url: audit, marker_prefix: submissionId ? ('docuseal-submission:' + submissionId + ':') : null } }];\n"
+      }
+    },
+    {
+      "id": "3fbe0c4f-e59d-45bf-86b6-41fa3a3ce7b3",
+      "name": "Vollständig unterschrieben?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.proceed }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "e1063c24-d083-49f9-9c83-883f95201690",
+      "name": "Bisherige Ablage suchen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://erp.alexandrawennmacher.de/json/2/agreement/search_read",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "odooApiKeyApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "db_odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domain: [['docuseal_submission_id', '=', String($('Auswerten').first().json.submission_id)]], fields: [\"id\",\"partner_id\",\"code\",\"name\",\"agreement_type_id\",\"signature_date\",\"start_date\",\"docuseal_submission_id\",\"docuseal_template_name\",\"docuseal_completed_at\",\"currency_id\",\"amount_total\",\"payment_type\",\"down_payment\",\"remaining_amount\",\"remaining_due_date\",\"instalment_amount\",\"programme_coaching_count\",\"programme_bonus_months\",\"programme_extra\",\"programme_bracelet\",\"signing_place\",\"close_opportunity_id\",\"closer\",\"setter\"], context: { active_test: false } }) }}",
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "Nxoc3QMiDHmwVYOX",
+          "name": "Odoo self hosted"
+        }
+      }
+    },
+    {
+      "id": "429520f4-1854-4fcc-88dc-b2ececa3a9c3",
+      "name": "Partner per E-Mail suchen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://erp.alexandrawennmacher.de/json/2/res.partner/search_read",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "odooApiKeyApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "db_odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domain: [['email', 'ilike', $('Auswerten').first().json.email_search], ['active', 'in', [true, false]]], fields: ['id', 'name', 'email', 'phone', 'street', 'zip', 'city', 'country_id', 'company_name'], context: { active_test: false } }) }}",
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "Nxoc3QMiDHmwVYOX",
+          "name": "Odoo self hosted"
+        }
+      }
+    },
+    {
+      "id": "410f143c-cbc2-4bb8-87b8-b3358f0ff944",
+      "name": "Partner per Name suchen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://erp.alexandrawennmacher.de/json/2/res.partner/search_read",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "odooApiKeyApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "db_odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domain: [['name', '=ilike', $('Auswerten').first().json.name_search], ['active', 'in', [true, false]]], fields: ['id', 'name', 'email', 'phone', 'street', 'zip', 'city', 'country_id', 'company_name'], context: { active_test: false } }) }}",
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "Nxoc3QMiDHmwVYOX",
+          "name": "Odoo self hosted"
+        }
+      }
+    },
+    {
+      "id": "a0ec9cf1-6f24-4cf5-8246-d6014aa8aaa8",
+      "name": "Land suchen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://erp.alexandrawennmacher.de/json/2/res.country/search_read",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "odooApiKeyApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "db_odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domain: ['|', ['code', '=ilike', $('Auswerten').first().json.land_search], ['name', '=ilike', $('Auswerten').first().json.land_search]], fields: ['id', 'code', 'name'] }) }}",
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "Nxoc3QMiDHmwVYOX",
+          "name": "Odoo self hosted"
+        }
+      }
+    },
+    {
+      "id": "3d29a0bb-976b-4194-97ec-e418ad7c3746",
+      "name": "Kunde entscheiden",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst a = $('Auswerten').first().json;\nconst c = a.contract || {};\nconst rowsOf = (name) => {\n  try { return $(name).all().map(i => i.json); } catch (e) { return []; }\n};\nconst unwrap = (rows) => {\n  const out = [];\n  for (const r of rows) {\n    if (Array.isArray(r)) out.push(...r);\n    else if (r && Array.isArray(r.data)) out.push(...r.data);\n    else if (r && r.id) out.push(r);\n  }\n  return out;\n};\nconst agreements = unwrap(rowsOf('Bisherige Ablage suchen')).filter(x => String(x.docuseal_submission_id) === String(a.submission_id));\nif (agreements.length > 1) throw new Error('DocuSeal ' + a.submission_id + ': mehrere Verträge mit dieser Submission-ID. Nichts geändert.');\nif (agreements.length === 1) {\n  const ag = agreements[0];\n  const pid = Array.isArray(ag.partner_id) ? ag.partner_id[0] : ag.partner_id;\n  if (!pid) throw new Error('DocuSeal ' + a.submission_id + ': vorhandener Vertrag ohne Kunden. Bitte prüfen.');\n  return [{ json: { action: 'resume_agreement', match: 'agreement', partner_id: pid, write_vals: {}, conflicts: [], submission_id: a.submission_id, contract: c, pdf_url: a.pdf_url, audit_url: a.audit_url, agreement_id: ag.id } }];\n}\nconst norm = (s) => String(s || '').trim().toLowerCase().replace(/\\s+/g, ' ');\nconst email = c.email ? String(c.email).trim().toLowerCase() : null;\nconst name = c.kunde_name ? String(c.kunde_name).trim() : null;\nlet match = 'none';\nlet partner = null;\nlet problem = null;\nlet candidates = [];\nif (email) {\n  const hits = unwrap(rowsOf('Partner per E-Mail suchen')).filter(p => {\n    const parts = String(p.email || '').toLowerCase().split(/[;,]/).map(x => x.trim());\n    return parts.includes(email);\n  });\n  const uniq = [...new Map(hits.map(p => [p.id, p])).values()];\n  if (uniq.length === 1) { partner = uniq[0]; match = 'email'; }\n  else if (uniq.length > 1) { problem = 'ambiguous_email'; candidates = uniq.map(p => p.id); match = 'email'; }\n}\nif (!partner && !problem && name) {\n  const hits = unwrap(rowsOf('Partner per Name suchen')).filter(p => norm(p.name) === norm(name));\n  const uniq = [...new Map(hits.map(p => [p.id, p])).values()];\n  if (uniq.length === 1) {\n    const pe = String(uniq[0].email || '').trim().toLowerCase();\n    if (email && pe && pe !== email) { problem = 'name_match_other_email'; candidates = [uniq[0].id]; match = 'name'; }\n    else { partner = uniq[0]; match = 'name'; }\n  } else if (uniq.length > 1) { problem = 'ambiguous_name'; candidates = uniq.map(p => p.id); match = 'name'; }\n}\nif (problem) {\n  throw new Error('DocuSeal ' + a.submission_id + ': Kunde nicht eindeutig (' + problem + ', Kandidaten ' + candidates.join(',') + '). Nichts angelegt.');\n}\nconst empty = (v) => v === undefined || v === null || v === false || (typeof v === 'string' && v.trim() === '');\nconst desired = {};\nif (!empty(c.kunde_name)) desired.name = String(c.kunde_name).trim();\nif (!empty(c.email)) desired.email = c.email;\nif (!empty(c.phone)) desired.phone = String(c.phone).trim();\nif (!empty(c.strasse)) desired.street = String(c.strasse).trim();\nif (!empty(c.plz)) desired.zip = String(c.plz).trim();\nif (!empty(c.ort)) desired.city = String(c.ort).trim();\nif (!empty(c.kunde_firma)) desired.company_name = String(c.kunde_firma).trim();\nconst countries = unwrap(rowsOf('Land suchen'));\nif (!empty(c.land) && countries.length === 1) desired.country_id = countries[0].id;\n\nlet action, partnerId = null, writeVals = {}, conflicts = [];\nif (!partner) {\n  if (empty(desired.name) && empty(desired.email)) throw new Error('DocuSeal ' + a.submission_id + ': weder Name noch E-Mail. Kein Kunde angelegt.');\n  writeVals = Object.assign({ customer_rank: 1, lang: 'de_DE' }, desired);\n  if (empty(writeVals.name)) writeVals.name = writeVals.email;\n  action = 'create';\n} else {\n  partnerId = partner.id;\n  for (const [k, v] of Object.entries(desired)) {\n    const cur = partner[k];\n    const curVal = (k === 'country_id' && Array.isArray(cur)) ? cur[0] : cur;\n    if (empty(curVal)) writeVals[k] = v;\n    else if (String(curVal).trim().toLowerCase() !== String(v).trim().toLowerCase()) conflicts.push(k);\n  }\n  action = Object.keys(writeVals).length ? 'update' : 'matched';\n}\nreturn [{ json: { action, match, partner_id: partnerId, write_vals: writeVals, conflicts, submission_id: a.submission_id, contract: c, pdf_url: a.pdf_url, audit_url: a.audit_url, resume: false } }];\n"
+      }
+    },
+    {
+      "id": "b1ef332e-142d-415c-ab01-4e3494c8b15a",
+      "name": "Schon gespeichert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1792,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.action === 'already_processed' }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "c246f1c2-b566-4784-ba27-812e847aed4a",
+      "name": "Ende bereits vorhanden",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $input.first().json }];"
+      }
+    },
+    {
+      "id": "febff4a2-62c2-483f-bb58-1118686033d2",
+      "name": "Partner speichern",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        192
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.action === 'create' ? 'https://erp.alexandrawennmacher.de/json/2/res.partner/create' : 'https://erp.alexandrawennmacher.de/json/2/res.partner/write' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "odooApiKeyApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "db_odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.action === 'create' ? JSON.stringify({ vals_list: [$json.write_vals] }) : JSON.stringify({ ids: [$json.partner_id], vals: $json.write_vals || {} }) }}",
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "Nxoc3QMiDHmwVYOX",
+          "name": "Odoo self hosted"
+        }
+      }
+    },
+    {
+      "id": "f9617552-4fec-4e64-80aa-4ae4ce9523e6",
+      "name": "Partner-ID festlegen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst d = $('Kunde entscheiden').first().json;\nif (d.action === 'already_processed') return [{ json: d }];\nconst created = $input.first().json;\nlet partnerId = d.partner_id;\nif (d.action === 'create') {\n  const raw = created.result !== undefined ? created.result : created;\n  partnerId = Array.isArray(raw) ? raw[0] : (raw && raw.id ? raw.id : raw);\n  if (!partnerId || typeof partnerId === 'object') throw new Error('DocuSeal ' + d.submission_id + ': Kunde konnte nicht angelegt werden.');\n}\nif (!partnerId) throw new Error('DocuSeal ' + d.submission_id + ': keine Partner-ID.');\nreturn [{ json: Object.assign({}, d, { partner_id: partnerId }) }];\n"
+      }
+    },
+    {
+      "id": "b698909c-4dd6-43b4-b8e0-cf5b256f2237",
+      "name": "Ablage vorbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const v = $('Vertrag-ID festlegen').first().json;\nconst sid = String(v.submission_id);\nconst agreementId = v.agreement_id;\nconst rowsOf = (name) => { try { return $(name).all().map(i => i.json); } catch (e) { return []; } };\nconst unwrap = (rows) => {\n  const out = [];\n  for (const r of rows) {\n    if (Array.isArray(r)) out.push(...r);\n    else if (r && Array.isArray(r.data)) out.push(...r.data);\n    else if (r && r.id) out.push(r);\n  }\n  return out;\n};\nconst prefix = 'docuseal-submission:' + sid + ':';\nconst existing = unwrap(rowsOf('Vertragsdateien suchen')).filter(x => x.res_model === 'agreement' && x.res_id === agreementId);\nconst kinds = existing.map(x => String(x.description || '').startsWith(prefix) ? String(x.description).slice(prefix.length) : '');\n// DocuSeal liefert das Signaturprotokoll vom eigenen Host, die signierten PDFs als vorsignierte Links aus seinem S3-Speicher.\nconst ALLOWED_HOSTS = ['sign.alexandrawennmacher.de', 's3.orgasmic.live'];\nfunction checkUrl(url, label) {\n  const m = /^https:\\/\\/([^\\/?#]+)/i.exec(String(url).trim());\n  if (!m) throw new Error('DocuSeal ' + sid + ': ' + label + ' hat keinen gültigen HTTPS-Link.');\n  const host = m[1].toLowerCase();\n  if (host.includes('@') || !ALLOWED_HOSTS.includes(host)) {\n    throw new Error('DocuSeal ' + sid + ': Download von ' + label + ' abgelehnt, Host nicht freigegeben.');\n  }\n}\nasync function download(url, label) {\n  if (!url) return null;\n  checkUrl(url, label);\n  const res = await this.helpers.httpRequest({ method: 'GET', url, encoding: 'arraybuffer', returnFullResponse: true, ignoreHttpStatusErrors: true, disableFollowRedirect: true });\n  const status = res.statusCode || res.status;\n  if (status && status >= 300) throw new Error('DocuSeal ' + sid + ': ' + label + ' Download fehlgeschlagen (HTTP ' + status + ').');\n  const body = res.body !== undefined ? res.body : res;\n  const buf = Buffer.isBuffer(body) ? body : Buffer.from(body);\n  if (!buf || buf.length < 5) throw new Error('DocuSeal ' + sid + ': ' + label + ' ist leer.');\n  if (buf.slice(0, 4).toString('latin1') !== '%PDF') throw new Error('DocuSeal ' + sid + ': ' + label + ' ist kein PDF.');\n  return buf.toString('base64');\n}\nconst out = [];\nif (!kinds.includes('pdf')) {\n  if (!v.pdf_url) throw new Error('DocuSeal ' + sid + ': kein Link zum signierten PDF im Webhook.');\n  const pdf = await download.call(this, v.pdf_url, 'PDF');\n  out.push({ kind: 'pdf', vals: { name: 'DocuSeal-' + sid + '-Vertrag.pdf', type: 'binary', datas: pdf, res_model: 'agreement', res_id: agreementId, mimetype: 'application/pdf', description: prefix + 'pdf' } });\n}\nif (!kinds.includes('audit') && v.audit_url) {\n  const audit = await download.call(this, v.audit_url, 'Signaturprotokoll');\n  out.push({ kind: 'audit', vals: { name: 'DocuSeal-' + sid + '-Signaturprotokoll.pdf', type: 'binary', datas: audit, res_model: 'agreement', res_id: agreementId, mimetype: 'application/pdf', description: prefix + 'audit' } });\n}\nif (!kinds.includes('data')) {\n  const summary = Object.assign({}, v.contract || {}, { conflicts_not_overwritten: v.conflicts || [], match: v.match, partner_action: v.partner_action, agreement_id: agreementId });\n  out.push({ kind: 'data', vals: { name: 'DocuSeal-' + sid + '-Vertragsdaten.json', type: 'binary', datas: Buffer.from(JSON.stringify(summary, null, 2), 'utf8').toString('base64'), res_model: 'agreement', res_id: agreementId, mimetype: 'application/json', description: prefix + 'data' } });\n}\nif (!out.length) return [{ json: { skip_store: true, action: v.agreement_existed ? 'already_processed' : v.partner_action, submission_id: sid, partner_id: v.partner_id, agreement_id: agreementId, existing_kinds: kinds } }];\nreturn out.map(x => ({ json: Object.assign({ submission_id: sid, partner_id: v.partner_id, agreement_id: agreementId, skip_store: false }, x) }));\n"
+      }
+    },
+    {
+      "id": "776e0175-9cc6-4afc-9f4b-75e893dfb21a",
+      "name": "Ablage nötig?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2688,
+        192
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.skip_store !== true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "b6f4f5cc-9a5a-4c3c-91a1-b4f0cd5b5a27",
+      "name": "Anhang anlegen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2912,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://erp.alexandrawennmacher.de/json/2/ir.attachment/create",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "odooApiKeyApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "db_odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ vals_list: [$json.vals] }) }}",
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "Nxoc3QMiDHmwVYOX",
+          "name": "Odoo self hosted"
+        }
+      }
+    },
+    {
+      "id": "631f09c4-75b5-45b4-b29a-7510293bf7dd",
+      "name": "Ergebnis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3136,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const v = $('Vertrag-ID festlegen').first().json;\nconst items = $input.all().map(i => i.json);\nconst skipped = items.length === 1 && items[0].skip_store === true;\nreturn [{ json: { action: skipped ? (items[0].action || 'nothing_to_store') : v.partner_action, agreement_mode: v.mode, match: v.match, partner_id: v.partner_id, agreement_id: v.agreement_id, submission_id: v.submission_id, conflicts: v.conflicts || [], stored: skipped ? 0 : items.length } }];\n"
+      }
+    },
+    {
+      "id": "dee6f44e-8dd0-4f2b-87e6-37aad76dd1b1",
+      "name": "Ende ohne neue Ablage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2912,
+        288
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $input.first().json }];"
+      }
+    },
+    {
+      "id": "8a1846f6-dedc-43c6-83d8-4d4f420dce7d",
+      "name": "Ignoriert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        288
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const a = $input.first().json; return [{ json: { action: a.reason, event: a.event, submission_id: a.submission_id } }];"
+      }
+    },
+    {
+      "id": "5568b6a1-a023-463b-a47e-715db4e0ab0f",
+      "name": "Vertragsarten suchen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2464,
+        192
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://erp.alexandrawennmacher.de/json/2/agreement.type/search_read",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "odooApiKeyApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "db_odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domain: [], fields: ['id', 'name'] }) }}",
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "Nxoc3QMiDHmwVYOX",
+          "name": "Odoo self hosted"
+        }
+      }
+    },
+    {
+      "id": "b5d30b54-0a01-4a29-9dcd-6a7aa33d8ce9",
+      "name": "Währung suchen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2688,
+        192
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://erp.alexandrawennmacher.de/json/2/res.currency/search_read",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "odooApiKeyApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "db_odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domain: [['name', '=', 'EUR']], fields: ['id', 'name'] }) }}",
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "Nxoc3QMiDHmwVYOX",
+          "name": "Odoo self hosted"
+        }
+      }
+    },
+    {
+      "id": "fca788f1-bbd2-4845-89c0-898ab88b06b0",
+      "name": "Vertrag vorbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2912,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const p = $('Partner-ID festlegen').first().json;\nconst a = $('Auswerten').first().json;\nconst c = p.contract || a.contract || {};\nconst sid = String(p.submission_id);\nconst rowsOf = (name) => { try { return $(name).all().map(i => i.json); } catch (e) { return []; } };\nconst unwrap = (rows) => {\n  const out = [];\n  for (const r of rows) {\n    if (Array.isArray(r)) out.push(...r);\n    else if (r && Array.isArray(r.data)) out.push(...r.data);\n    else if (r && r.id) out.push(r);\n  }\n  return out;\n};\nconst agreements = unwrap(rowsOf('Bisherige Ablage suchen')).filter(x => String(x.docuseal_submission_id) === sid);\nif (agreements.length > 1) throw new Error('DocuSeal ' + sid + ': mehrere Verträge mit dieser Submission-ID. Nichts geändert.');\nconst existing = agreements[0] || null;\nconst types = unwrap(rowsOf('Vertragsarten suchen'));\nconst currencies = unwrap(rowsOf('Währung suchen'));\nconst typeName = c.produkttyp === 'Inner Circle' ? 'Inner Circle' : (c.produkttyp === 'Live ORGASMIC Facilitator Training' ? 'LOFT' : (c.produkttyp === 'Live ORGASMIC' ? 'Live ORGASMIC' : null));\nconst typeRec = typeName ? types.find(t => t.name === typeName) : null;\nconst eur = currencies.find(x => x.name === 'EUR') || currencies[0] || null;\nconst payMap = { 'Einmalzahlung': 'single', 'Anzahlung + Restzahlung': 'deposit', 'Ratenzahlung': 'installments' };\nconst payment = payMap[c.zahlungsart] || null;\nconst partnerId = existing && existing.partner_id ? (Array.isArray(existing.partner_id) ? existing.partner_id[0] : existing.partner_id) : p.partner_id;\nlet down = null, remaining = null, remainingDate = null, instalment = null;\nif (payment === 'deposit') { down = c.anzahlung; remaining = c.restzahlung; remainingDate = c.restzahlung_datum; }\nelse if (payment === 'installments') { down = c.raten_anzahlung; instalment = c.rate; }\n// Vertragswert wie im Workflow \"New DocuSeal\": Einmalzahlung -> Einmalzahlungspreis, Anzahlung -> Anzahlung + Restzahlung,\n// jeweils sonst Investment-Summe. Ratenzahlung bleibt bewusst die volle Investment-Summe.\nlet total = c.investment;\nif (payment === 'single') {\n  total = c.einmalzahlung ?? c.investment;\n} else if (payment === 'deposit') {\n  const teil = (c.anzahlung ?? 0) + (c.restzahlung ?? 0);\n  total = teil ? teil : c.investment;\n}\nconst dt = (v) => { if (!v) return null; const d = new Date(v); if (isNaN(d)) return null; return d.toISOString().slice(0, 19).replace('T', ' '); };\nconst desired = {\n  partner_id: partnerId,\n  agreement_type_id: typeRec ? typeRec.id : null,\n  signature_date: c.unterschrift_datum || null,\n  start_date: c.programmstart || null,\n  docuseal_template_name: c.template_name || null,\n  docuseal_completed_at: dt(c.completed_at),\n  currency_id: eur ? eur.id : null,\n  amount_total: total === undefined ? null : total,\n  payment_type: payment,\n  down_payment: down === undefined ? null : down,\n  remaining_amount: remaining === undefined ? null : remaining,\n  remaining_due_date: remainingDate || null,\n  instalment_amount: instalment === undefined ? null : instalment,\n  programme_coaching_count: c.coachings === undefined ? null : c.coachings,\n  programme_bonus_months: c.bonus_monate === undefined ? null : c.bonus_monate,\n  programme_extra: c.zusatz || null,\n  programme_bracelet: c.armband ? String(c.armband) : null,\n  signing_place: c.unterschrift_ort || null,\n};\nconst empty = (v) => v === undefined || v === null || v === false || v === '' || (Array.isArray(v) && v.length === 0);\nconst curVal = (v) => Array.isArray(v) ? v[0] : v;\nlet mode, vals = {}, agreementId = null;\nif (!existing) {\n  mode = 'create';\n  vals = { name: (typeName || c.template_name || 'DocuSeal') + ' – DocuSeal ' + sid, code: 'DS-' + sid, docuseal_submission_id: sid };\n  for (const [k, v] of Object.entries(desired)) if (!empty(v)) vals[k] = v;\n} else {\n  agreementId = existing.id;\n  for (const [k, v] of Object.entries(desired)) {\n    if (empty(v)) continue;\n    const cur = curVal(existing[k]);\n    if (k === 'partner_id') continue;\n    if (empty(cur) || (typeof cur === 'number' && cur === 0 && typeof v === 'number' && v !== 0)) vals[k] = v;\n  }\n  if (eur && empty(curVal(existing.currency_id))) vals.currency_id = eur.id;\n  mode = Object.keys(vals).length ? 'update' : 'noop';\n}\nreturn [{ json: { mode, agreement_id: agreementId, vals, partner_id: partnerId, submission_id: sid, partner_action: p.action, match: p.match, conflicts: p.conflicts || [], contract: c, pdf_url: p.pdf_url || a.pdf_url, audit_url: p.audit_url || a.audit_url, agreement_existed: Boolean(existing) } }];\n"
+      }
+    },
+    {
+      "id": "db4a2f81-9337-45db-a240-421643cdb186",
+      "name": "Vertrag speichern",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3136,
+        192
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.mode === 'create' ? 'https://erp.alexandrawennmacher.de/json/2/agreement/create' : 'https://erp.alexandrawennmacher.de/json/2/agreement/write' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "odooApiKeyApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "db_odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.mode === 'create' ? JSON.stringify({ vals_list: [$json.vals] }) : JSON.stringify({ ids: [$json.agreement_id], vals: $json.mode === 'update' ? $json.vals : {} }) }}",
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "Nxoc3QMiDHmwVYOX",
+          "name": "Odoo self hosted"
+        }
+      }
+    },
+    {
+      "id": "b1cf8408-80c5-4729-ab92-4eb1dbe8cbdf",
+      "name": "Vertrag-ID festlegen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        192
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const v = $('Vertrag vorbereiten').first().json;\nlet agreementId = v.agreement_id;\nif (v.mode === 'create') {\n  const created = $input.first().json;\n  const raw = created.result !== undefined ? created.result : created;\n  agreementId = Array.isArray(raw) ? raw[0] : (raw && raw.id ? raw.id : raw);\n}\nif (!agreementId || typeof agreementId === 'object') throw new Error('DocuSeal ' + v.submission_id + ': Vertrag konnte nicht gespeichert werden.');\nreturn [{ json: Object.assign({}, v, { agreement_id: agreementId }) }];\n"
+      }
+    },
+    {
+      "id": "25e401d5-401e-4394-a240-30c9a13bebfc",
+      "name": "Vertragsdateien suchen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3584,
+        192
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://erp.alexandrawennmacher.de/json/2/ir.attachment/search_read",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "odooApiKeyApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "db_odoo"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domain: [['res_model', '=', 'agreement'], ['res_id', '=', $json.agreement_id]], fields: ['id', 'name', 'description', 'res_id', 'res_model'] }) }}",
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApiKeyApi": {
+          "id": "Nxoc3QMiDHmwVYOX",
+          "name": "Odoo self hosted"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "DocuSeal Webhook": {
+      "main": [
+        [
+          {
+            "node": "Auswerten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auswerten": {
+      "main": [
+        [
+          {
+            "node": "Vollständig unterschrieben?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vollständig unterschrieben?": {
+      "main": [
+        [
+          {
+            "node": "Bisherige Ablage suchen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ignoriert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bisherige Ablage suchen": {
+      "main": [
+        [
+          {
+            "node": "Partner per E-Mail suchen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Partner per E-Mail suchen": {
+      "main": [
+        [
+          {
+            "node": "Partner per Name suchen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Partner per Name suchen": {
+      "main": [
+        [
+          {
+            "node": "Land suchen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Land suchen": {
+      "main": [
+        [
+          {
+            "node": "Kunde entscheiden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kunde entscheiden": {
+      "main": [
+        [
+          {
+            "node": "Schon gespeichert?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schon gespeichert?": {
+      "main": [
+        [
+          {
+            "node": "Ende bereits vorhanden",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Partner speichern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Partner speichern": {
+      "main": [
+        [
+          {
+            "node": "Partner-ID festlegen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ablage vorbereiten": {
+      "main": [
+        [
+          {
+            "node": "Ablage nötig?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ablage nötig?": {
+      "main": [
+        [
+          {
+            "node": "Anhang anlegen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ende ohne neue Ablage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anhang anlegen": {
+      "main": [
+        [
+          {
+            "node": "Ergebnis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Partner-ID festlegen": {
+      "main": [
+        [
+          {
+            "node": "Vertragsarten suchen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vertragsarten suchen": {
+      "main": [
+        [
+          {
+            "node": "Währung suchen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Währung suchen": {
+      "main": [
+        [
+          {
+            "node": "Vertrag vorbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vertrag vorbereiten": {
+      "main": [
+        [
+          {
+            "node": "Vertrag speichern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vertrag speichern": {
+      "main": [
+        [
+          {
+            "node": "Vertrag-ID festlegen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vertrag-ID festlegen": {
+      "main": [
+        [
+          {
+            "node": "Vertragsdateien suchen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vertragsdateien suchen": {
+      "main": [
+        [
+          {
+            "node": "Ablage vorbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "errorWorkflow": "cyWjGAQn67GPeKoR",
+    "executionOrder": "v1",
+    "timezone": "America/Cancun",
+    "availableInMCP": true
+  }
+}
