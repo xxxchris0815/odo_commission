@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="partner_form_docuseal" model="ir.ui.view">
+        <field name="name">res.partner.form.docuseal</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="agreement.partner_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_open_agreement']" position="after">
+                <button
+                    name="action_open_docuseal_documents"
+                    type="object"
+                    icon="fa-paperclip"
+                    groups="agreement.group_agreement_readonly"
+                >
+                    <field
+                        name="docuseal_document_count"
+                        widget="statinfo"
+                        string="Vertragsdokumente"
+                    />
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>
