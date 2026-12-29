@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="agreement_form_docuseal" model="ir.ui.view">
+        <field name="name">agreement.form.docuseal</field>
+        <field name="model">agreement</field>
+        <field name="inherit_id" ref="agreement.agreement_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button
+                    name="action_open_docuseal_documents"
+                    type="object"
+                    icon="fa-paperclip"
+                >
+                    <field
+                        name="docuseal_document_count"
+                        widget="statinfo"
+                        string="Dokumente"
+                    />
+                </button>
+            </xpath>
+            <xpath expr="//group[@name='main']" position="after">
+                <group name="docuseal" string="DocuSeal und Zahlung">
+                    <group name="docuseal_left">
+                        <field name="docuseal_submission_id" />
+                        <field name="docuseal_template_name" />
+                        <field name="docuseal_completed_at" />
+                        <field name="signing_place" />
+                        <field name="currency_id" groups="base.group_multi_currency" />
+                        <field name="amount_total" />
+                        <field name="payment_type" />
+                        <field
+                            name="down_payment"
+                            invisible="payment_type == 'single'"
+                        />
+                        <field
+                            name="remaining_amount"
+                            invisible="payment_type != 'deposit'"
+                        />
+                        <field
+                            name="remaining_due_date"
+                            invisible="payment_type != 'deposit'"
+                        />
+                        <field
+                            name="instalment_amount"
+                            invisible="payment_type != 'installments'"
+                        />
+                    </group>
+                    <group name="docuseal_right" string="Programm">
+                        <field name="programme_coaching_count" />
+                        <field name="programme_bonus_months" />
+                        <field name="programme_bracelet" />
+                        <field name="programme_extra" />
+                        <field name="close_opportunity_id" />
+                        <field name="closer" />
+                        <field name="setter" />
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="agreement_list_docuseal" model="ir.ui.view">
+        <field name="name">agreement.list.docuseal</field>
+        <field name="model">agreement</field>
+        <field name="inherit_id" ref="agreement.agreement_tree" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="agreement_type_id" optional="show" />
+                <field name="docuseal_submission_id" optional="show" />
+                <field name="payment_type" optional="show" />
+                <field name="amount_total" optional="show" />
+                <field name="currency_id" column_invisible="True" />
+                <field name="docuseal_document_count" optional="hide" string="Dokumente" />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="agreement_search_docuseal" model="ir.ui.view">
+        <field name="name">agreement.search.docuseal</field>
+        <field name="model">agreement</field>
+        <field name="inherit_id" ref="agreement.agreement_search" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="docuseal_submission_id" />
+                <field name="agreement_type_id" string="Vertragsart" />
+                <field name="close_opportunity_id" />
+                <field name="closer" />
+                <field name="setter" />
+            </xpath>
+            <xpath expr="//filter[@name='inactive']" position="before">
+                <separator />
+                <filter
+                    name="docuseal"
+                    string="Aus DocuSeal"
+                    domain="[('docuseal_submission_id', '!=', False)]"
+                />
+                <filter
+                    name="payment_single"
+                    string="Einmalzahlung"
+                    domain="[('payment_type', '=', 'single')]"
+                />
+                <filter
+                    name="payment_deposit"
+                    string="Anzahlung"
+                    domain="[('payment_type', '=', 'deposit')]"
+                />
+                <filter
+                    name="payment_installments"
+                    string="Ratenzahlung"
+                    domain="[('payment_type', '=', 'installments')]"
+                />
+                <separator />
+                <filter
+                    name="type_live_orgasmic"
+                    string="Live ORGASMIC"
+                    domain="[('agreement_type_id', '=', %(agreement_docuseal.agreement_type_live_orgasmic)d)]"
+                />
+                <filter
+                    name="type_inner_circle"
+                    string="Inner Circle"
+                    domain="[('agreement_type_id', '=', %(agreement_docuseal.agreement_type_inner_circle)d)]"
+                />
+                <filter
+                    name="type_loft"
+                    string="LOFT"
+                    domain="[('agreement_type_id', '=', %(agreement_docuseal.agreement_type_loft)d)]"
+                />
+            </xpath>
+            <xpath expr="//group[@name='groupby']" position="inside">
+                <filter
+                    name="agreement_type_groupby"
+                    string="Vertragsart"
+                    context="{'group_by': 'agreement_type_id'}"
+                />
+                <filter
+                    name="payment_type_groupby"
+                    string="Zahlungsart"
+                    context="{'group_by': 'payment_type'}"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

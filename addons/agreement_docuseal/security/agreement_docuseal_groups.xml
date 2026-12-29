@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- Internal users created after installation also get the agreement user rights.
+         base.group_user is noupdate, so the link is written through a function call. -->
+    <function model="res.groups" name="write">
+        <value model="res.groups" eval="[ref('base.group_user')]" />
+        <value
+            eval="{'implied_ids': [Command.link(ref('agreement.group_agreement_user'))]}"
+        />
+    </function>
+</odoo>
